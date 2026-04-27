@@ -1,0 +1,204 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [postgis]
+}
+
+//// ENUMS
+
+enum Role {
+  RIDER
+  DRIVER
+  ADMIN
+}
+
+enum VehicleType {
+  E_RICKSHAW
+  E_AUTO
+  AUTO
+}
+
+enum SubStatus {
+  ACTIVE
+  EXPIRED
+  GRACE
+}
+
+enum PlanType {
+  MONTHLY
+  DAILY
+}
+
+enum RideStatus {
+  SEARCHING
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+//// MODELS
+
+model User {
+  id           String   @id @default(cuid())
+  phone_number String   @unique
+  email        String?  @unique
+  password     String?  // hashed
+  role         Role     @default(RIDER)
+  created_at   DateTime @default(now())
+
+  driver_profile DriverProfile?
+  ride_requests  RideRequest[]
+  admin_logs     AdminLog[]
+
+  @@index([phone_number])
+}
+
+
+
+model DriverProfile {
+  id             String      @id @default(cuid())
+  user_id        String      @unique
+  vehicle_number String      @unique
+  vehicle_type   VehicleType
+  is_verified    Boolean     @default(false)
+  created_at     DateTime    @default(now())
+
+  user          User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  state         DriverState?
+  subscriptions Subscription[]
+  offers        DriverOffer[]
+  assigned_rides RideRequest[]
+
+  @@index([is_verified])
+  @@index([vehicle_type])
+}
+
+
+
+model DriverState {
+  driver_id        String   @id
+  is_online        Boolean  @default(false)
+
+  // PostGIS Point (lng, lat)
+  current_location Unsupported("geometry(Point, 4326)")?
+
+  last_seen_at     DateTime @updatedAt
+
+  profile DriverProfile @relation(fields: [driver_id], references: [id], onDelete: Cascade)
+
+  @@index([is_online])
+  @@index([last_seen_at])
+}
+
+
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  driver_id            String
+
+  amount               Int       // in paise (₹100 = 10000)
+  currency             String    @default("INR")
+
+  status               SubStatus @default(ACTIVE)
+  plan_type            PlanType  @default(MONTHLY)
+
+  valid_from           DateTime  @default(now())
+  valid_to             DateTime
+
+  razorpay_order_id    String    @unique
+  razorpay_payment_id  String?   @unique
+  razorpay_signature   String?
+
+  created_at           DateTime  @default(now())
+
+  profile DriverProfile @relation(fields: [driver_id], references: [id], onDelete: Cascade)
+
+  @@index([driver_id])
+  @@index([status])
+  @@index([valid_to])
+}
+
+
+
+model RideRequest {
+  id             String     @id @default(cuid())
+  rider_id       String
+
+  pickup_point   Unsupported("geometry(Point, 4326)")
+  dropoff_text   String
+  seats_required Int
+
+  preferred_vehicle_type VehicleType?
+
+  price_min      Int
+  price_max      Int
+
+  status         RideStatus @default(SEARCHING)
+  assigned_driver_id String?
+
+  // New fields for better tracking
+  otp            String?
+  started_at     DateTime?
+  completed_at   DateTime?
+  
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+
+  rider  User          @relation(fields: [rider_id], references: [id], onDelete: Cascade)
+  assigned_driver       DriverProfile? @relation(fields: [assigned_driver_id], references:[id])
+  offers DriverOffer[]
+
+  @@index([status])
+  @@index([created_at])
+  @@index([preferred_vehicle_type])
+}
+
+
+
+model DriverOffer {
+  id                 String    @id @default(cuid())
+  ride_request_id    String
+  driver_id          String
+
+  distance_to_pickup Float
+
+  status             OfferStatus @default(PENDING)
+
+  viewed_at          DateTime?
+  responded_at       DateTime?
+
+  request RideRequest   @relation(fields: [ride_request_id], references: [id], onDelete: Cascade)
+  driver  DriverProfile @relation(fields: [driver_id], references: [id], onDelete: Cascade)
+
+  @@unique([ride_request_id, driver_id])
+  @@index([driver_id])
+  @@index([status])
+}
+
+model AdminLog {
+  id         String   @id @default(cuid())
+  admin_id   String
+  action     String
+  target_id  String?
+  metadata   Json?
+  created_at DateTime @default(now())
+
+  admin User @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+
+  @@index([admin_id])
+  @@index([action])
+  @@index([created_at])
+}

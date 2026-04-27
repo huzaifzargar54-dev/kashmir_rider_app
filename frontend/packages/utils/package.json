@@ -1,0 +1,10 @@
+{
+  "name": "@repo/utils",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@rnmapbox/maps": "^10.3.0",
+    "react": "*",
+    "react-native": "*"
+  }
+}

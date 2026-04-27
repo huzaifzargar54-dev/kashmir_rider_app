@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "ignoreDeprecations": "6.0",
+    "baseUrl": ".",
+    "paths": {
+      "@repo/api": ["packages/api/index.ts"],
+      "@repo/api/*": ["packages/api/*"],
+      "@repo/socket": ["packages/socket/index.ts"],
+      "@repo/socket/*": ["packages/socket/*"],
+      "@repo/stores": ["packages/stores/index.ts"],
+      "@repo/stores/*": ["packages/stores/*"],
+      "@repo/utils": ["packages/utils/index.ts"],
+      "@repo/utils/*": ["packages/utils/*"],
+      "@repo/shared-ui": ["packages/shared-ui/index.ts"],
+      "@repo/shared-ui/*": ["packages/shared-ui/*"],
+      "@repo/config": ["packages/config/index.ts"],
+      "@repo/config/*": ["packages/config/*"]
+    }
+  },
+  "include": ["."]
+}
